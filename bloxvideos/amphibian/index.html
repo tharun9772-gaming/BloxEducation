@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -92,7 +93,7 @@
           </svg>
         </div>
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          <span class="font-extrabold tracking-tight text-base sm:text-lg text-white">BloxEducation (BloxVideos)</</span>
+          <span class="font-extrabold tracking-tight text-base sm:text-lg text-white">BloxEducation (BloxVideos)</span>
           <span class="hidden sm:inline text-zinc-600 font-mono text-xs">//</span>
           <span class="hidden sm:inline text-xs font-mono tracking-wider text-zinc-400 uppercase">AMPHIBIAN VIDEOS</span>
           <button
@@ -102,7 +103,7 @@
             class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-[10px] sm:text-[11px] font-mono font-semibold tracking-wider transition-all cursor-pointer"
           >
             <span id="safeModeDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="safeModeLabel">UNDER-13 SAFE MODE: ON (No-Cookie)</span>
+            <span id="safeModeLabel">Youtube Kids Mode (CLICK ME TO CHANGE)</span>
           </button>
         </div>
       </div>
@@ -260,7 +261,7 @@
               </h2>
               <p class="text-xs text-zinc-500 mt-0.5">Click any video card to preview in theater</p>
             </div>
-            <span class="text-[11px] font-mono text-zinc-500 uppercase tracking-wider">HD EMBED</span>
+            <span class="text-[11px] font-mono text-zinc-500 uppercase tracking-wider">Videos</span>
           </div>
 
           <!-- Playlist Cards Container -->
@@ -276,7 +277,7 @@
   <!-- Minimal Pitch-Black Footer -->
   <footer class="w-full border-t border-[#1a1a1a] bg-black py-5 mt-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500 font-mono">
-      <span>NOCTURNA // AMPHIBIAN ARCHIVE</span>
+      <span>BloxEducation (BloxVideos) // AMPHIBIAN VIDEOS</span>
       <span class="text-zinc-600">Under-13 Supervised Safe Playback &bull; 5 YT Kids Verified Streams</span>
     </div>
   </footer>
@@ -364,6 +365,19 @@
     const nextBtn = document.getElementById("nextBtn");
     const shuffleBtn = document.getElementById("shuffleBtn");
     const filterButtons = document.querySelectorAll(".filter-pill");
+
+    /**
+     * Returns Tailwind pill accent utility classes based on category theme color.
+     */
+    function getAccentClasses(accent) {
+      if (accent === "cyan") {
+        return "bg-cyan-500/10 text-cyan-400 border-cyan-500/30";
+      }
+      if (accent === "amber") {
+        return "bg-amber-500/10 text-amber-400 border-amber-500/30";
+      }
+      return "bg-emerald-500/10 text-emerald-400 border-emerald-500/30";
+    }
 
     /**
      * Cleanly creates and mounts a fresh YouTube embed iframe inside the 16:9 stage.
@@ -579,5 +593,6 @@
       selectVideo(0, false);
     });
   </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"94c79d4d951745d085049dd7f2bbd8f8","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
