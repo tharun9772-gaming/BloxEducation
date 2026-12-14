@@ -1,0 +1,583 @@
+
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BloxVideos (Customized)</title>
+  <!-- Load Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            pitch: '#000000',
+            obsidian: '#080808',
+            card: '#0d0d0d',
+            borderDark: '#1c1c1c',
+            bioEmerald: '#10b981',
+            bioCyan: '#06b6d4',
+            bioAmber: '#f59e0b',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Enforce pure pitch-black background across the entire viewport */
+    html, body {
+      background: #000000;
+      color: #f4f4f6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Custom subtle pitch-black scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #000000;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1c1c1c;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #27272a;
+    }
+
+    /* Bioluminescent ambient glow behind the active video player */
+    .player-glow {
+      box-shadow: 0 0 65px -15px rgba(16, 185, 129, 0.24),
+                  0 0 32px -10px rgba(6, 182, 212, 0.16);
+    }
+
+    /* Animated equalizer bars for the active playing track */
+    @keyframes eqPulse {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+    .eq-bar-1 { animation: eqPulse 0.8s ease-in-out infinite; }
+    .eq-bar-2 { animation: eqPulse 0.6s ease-in-out infinite 0.2s; }
+    .eq-bar-3 { animation: eqPulse 0.9s ease-in-out infinite 0.35s; }
+  </style>
+</head>
+<body class="bg-black text-[#f4f4f6] min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Navigation Header Bar -->
+  <header class="w-full border-b border-[#1c1c1c] bg-black/95 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:h-16 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Title & Live Counter Badge -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-[#0d0d0d] border border-emerald-500/40 flex items-center justify-center shadow-[0_0_16px_rgba(16,185,129,0.22)] shrink-0">
+          <!-- Custom SVG Amphibian / Axolotl Emblem -->
+          <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19c4.5 0 8-2.5 8-6 0-2.5-1.8-4.6-4.5-5.5C15 5.5 13.7 4 12 4s-3 1.5-3.5 3.5C5.8 8.4 4 10.5 4 13c0 3.5 3.5 6 8 6Z" />
+            <circle cx="9.5" cy="11.5" r="1" fill="currentColor" />
+            <circle cx="14.5" cy="11.5" r="1" fill="currentColor" />
+            <path d="M3 8.5 5 10M2.5 11.5 4.5 12M3.5 14.5 5.5 13.5" />
+            <path d="M21 8.5 19 10M21.5 11.5 19.5 12M20.5 14.5 18.5 13.5" />
+          </svg>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <span class="font-extrabold tracking-tight text-base sm:text-lg text-white">BloxEducation (BloxVideos)</</span>
+          <span class="hidden sm:inline text-zinc-600 font-mono text-xs">//</span>
+          <span class="hidden sm:inline text-xs font-mono tracking-wider text-zinc-400 uppercase">AMPHIBIAN VIDEOS</span>
+          <button
+            id="safeModeToggle"
+            type="button"
+            title="Toggle between YouTube No-Cookie (Under-13 Supervised Safe Mode) and Standard YouTube Embed"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-[10px] sm:text-[11px] font-mono font-semibold tracking-wider transition-all cursor-pointer"
+          >
+            <span id="safeModeDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="safeModeLabel">UNDER-13 SAFE MODE: ON (No-Cookie)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Header Category Filter Pills -->
+      <nav id="filterContainer" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full" role="tablist" aria-label="Filter videos by category">
+        <button
+          type="button"
+          data-filter="All"
+          class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 shrink-0"
+        >
+          All
+        </button>
+        <button
+          type="button"
+          data-filter="Axolotls"
+          class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer bg-[#0d0d0d] text-zinc-400 border border-[#1c1c1c] hover:border-zinc-700 hover:text-zinc-200 shrink-0"
+        >
+          Axolotls
+        </button>
+        <button
+          type="button"
+          data-filter="Frogs"
+          class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer bg-[#0d0d0d] text-zinc-400 border border-[#1c1c1c] hover:border-zinc-700 hover:text-zinc-200 shrink-0"
+        >
+          Frogs
+        </button>
+        <button
+          type="button"
+          data-filter="Amphibians"
+          class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer bg-[#0d0d0d] text-zinc-400 border border-[#1c1c1c] hover:border-zinc-700 hover:text-zinc-200 shrink-0"
+        >
+          Amphibians
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Asymmetric Split Layout: 65% Main Theater Stage (Left) + 35% Playlist Sidebar (Right) -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div class="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
+
+      <!-- Left Theater Stage (65% width on desktop) -->
+      <section class="w-full lg:w-[65%] flex flex-col gap-5">
+        <!-- 16:9 Responsive Video Embed Container -->
+        <div class="relative w-full rounded-2xl bg-[#080808] border border-[#1c1c1c] p-1.5 sm:p-2 player-glow transition-all duration-500">
+          <div id="playerStageWrapper" class="relative w-full aspect-video rounded-xl overflow-hidden bg-black">
+            <!-- Iframe is dynamically created and injected here cleanly on load and switch -->
+          </div>
+        </div>
+
+        <!-- Active Video Details & Control Bar Card -->
+        <div class="rounded-2xl bg-[#080808] border border-[#1c1c1c] p-5 sm:p-6 flex flex-col gap-4">
+          <!-- Metadata Badges + Quick Controls Row -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="activeCategoryBadge" class="px-3 py-1 rounded-full text-xs font-semibold tracking-wide bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
+                Axolotls
+              </span>
+              <span id="activeChannelBadge" class="px-3 py-1 rounded-full text-xs font-medium bg-[#0d0d0d] text-emerald-400 border border-[#1a1a1a]">
+                SciShow Kids
+              </span>
+              <span id="activeKidsBadge" class="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                YT KIDS / ALL AGES
+              </span>
+              <span id="activeStatsBadge" class="px-3 py-1 rounded-full text-xs font-mono bg-[#0d0d0d] text-zinc-400 border border-[#1a1a1a]">
+                YT KIDS VERIFIED &bull; 4:09
+              </span>
+            </div>
+
+            <!-- Prev / Next / Random + Prominent Open in YouTube Kids & Open on YouTube Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="prevBtn"
+                type="button"
+                class="px-3 py-2 rounded-xl bg-[#0d0d0d] hover:bg-[#151515] active:scale-95 border border-[#1a1a1a] hover:border-emerald-500/40 text-xs font-medium text-zinc-300 hover:text-white transition-all flex items-center gap-1 cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                <span>Prev</span>
+              </button>
+              <button
+                id="nextBtn"
+                type="button"
+                class="px-3 py-2 rounded-xl bg-[#0d0d0d] hover:bg-[#151515] active:scale-95 border border-[#1a1a1a] hover:border-emerald-500/40 text-xs font-medium text-zinc-300 hover:text-white transition-all flex items-center gap-1 cursor-pointer"
+              >
+                <span>Next</span>
+                <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+              <button
+                id="shuffleBtn"
+                type="button"
+                title="Play Random Video"
+                class="px-3 py-2 rounded-xl bg-[#0d0d0d] hover:bg-[#151515] active:scale-95 border border-[#1a1a1a] hover:border-cyan-500/40 text-xs font-medium text-zinc-300 hover:text-cyan-300 transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 3 21 3 21 8"></polyline>
+                  <line x1="4" y1="20" x2="21" y2="3"></line>
+                  <polyline points="21 16 21 21 16 21"></polyline>
+                  <line x1="15" y1="15" x2="21" y2="21"></line>
+                  <line x1="4" y1="4" x2="9" y2="9"></line>
+                </svg>
+                <span>Random</span>
+              </button>
+              <a
+                id="externalKidsLink"
+                href="https://www.youtubekids.com/watch?v=i0PHHLgpdNs"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 border border-emerald-500/40 text-xs font-semibold text-emerald-300 hover:text-emerald-200 transition-all flex items-center gap-1.5"
+              >
+                <span>Open in YouTube Kids ↗</span>
+              </a>
+              <a
+                id="externalWatchLink"
+                href="https://www.youtube.com/watch?v=i0PHHLgpdNs"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3.5 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 active:scale-95 border border-cyan-500/35 text-xs font-semibold text-cyan-300 hover:text-cyan-200 transition-all flex items-center gap-1.5"
+              >
+                <span>Open on YouTube ↗</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Active Video Title & Description -->
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span id="activeIndexBadge" class="text-[11px] font-mono text-zinc-500">STREAM 01 OF 05 &bull; YT KIDS VERIFIED</span>
+            </div>
+            <h1 id="activeTitle" class="text-xl sm:text-2xl font-bold text-white tracking-tight leading-snug">
+              A Lot About Axolotls!
+            </h1>
+            <p id="activeDescription" class="mt-2.5 text-sm sm:text-base text-zinc-400 leading-relaxed">
+              Join Jessi and Squeaks to discover why axolotls keep their feathery gills underwater, how they regrow limbs, and how we can protect their lake habitat.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Playlist Sidebar (35% width on desktop) -->
+      <aside class="w-full lg:w-[35%] flex flex-col gap-4">
+        <div class="rounded-2xl bg-[#080808] border border-[#1c1c1c] p-4 sm:p-5 flex flex-col gap-4">
+          <!-- Sidebar Header -->
+          <div class="flex items-center justify-between gap-2 border-b border-[#1c1c1c] pb-3.5">
+            <div>
+              <h2 class="text-base font-bold text-white tracking-tight flex items-center gap-2">
+                <span>Curated Playlist</span>
+                <span id="visibleCountBadge" class="text-xs font-mono px-2 py-0.5 rounded-full bg-[#0d0d0d] border border-[#1c1c1c] text-emerald-400">
+                  5
+                </span>
+              </h2>
+              <p class="text-xs text-zinc-500 mt-0.5">Click any video card to preview in theater</p>
+            </div>
+            <span class="text-[11px] font-mono text-zinc-500 uppercase tracking-wider">HD EMBED</span>
+          </div>
+
+          <!-- Playlist Cards Container -->
+          <div id="playlistList" class="flex flex-col gap-3">
+            <!-- Dynamically populated by JavaScript -->
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Minimal Pitch-Black Footer -->
+  <footer class="w-full border-t border-[#1a1a1a] bg-black py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500 font-mono">
+      <span>NOCTURNA // AMPHIBIAN ARCHIVE</span>
+      <span class="text-zinc-600">Under-13 Supervised Safe Playback &bull; 5 YT Kids Verified Streams</span>
+    </div>
+  </footer>
+
+  <!-- Interactive Video Hub Logic -->
+  <script>
+    /**
+     * 5 verified, Made-for-Kids / YouTube Kids / Restricted-Mode approved videos
+     * on Axolotls, Frogs, and Amphibians.
+     */
+    const VIDEOS = [
+      {
+        id: "i0PHHLgpdNs",
+        title: "A Lot About Axolotls!",
+        channel: "SciShow Kids",
+        category: "Axolotls",
+        badge: "YT KIDS VERIFIED",
+        duration: "4:09",
+        accent: "cyan",
+        description: "Join Jessi and Squeaks to discover why axolotls keep their feathery gills underwater, how they regrow limbs, and how we can protect their lake habitat."
+      },
+      {
+        id: "42GAn4v5MgE",
+        title: "Red-Eyed Tree Frog | Amazing Animals",
+        channel: "National Geographic Kids",
+        category: "Frogs",
+        badge: "YT KIDS VERIFIED",
+        duration: "1:45",
+        accent: "emerald",
+        description: "Explore the rainforest canopy with National Geographic Kids and learn how red-eyed tree frogs use three eyelids and neon-green camouflage to stay safe."
+      },
+      {
+        id: "x7cHWm8BmOQ",
+        title: "Weird and Wonderful Amphibians",
+        channel: "SciShow Kids",
+        category: "Amphibians",
+        badge: "YT KIDS VERIFIED",
+        duration: "11:24",
+        accent: "amber",
+        description: "A full SciShow Kids compilation exploring axolotls, colorful poison dart frogs, and prehistoric amphibians with boomerang-shaped heads."
+      },
+      {
+        id: "TiYIiQKG4NA",
+        title: "All About Amphibians: Tadpoles, Frogs, and Salamanders",
+        channel: "Free School",
+        category: "Amphibians",
+        badge: "YT KIDS VERIFIED",
+        duration: "5:12",
+        accent: "amber",
+        description: "Learn how cold-blooded amphibians live double lives in water and on land, and watch the step-by-step metamorphosis from tadpole to frog."
+      },
+      {
+        id: "LOtSgbbj1gQ",
+        title: "Why Are These Frogs So Colorful?",
+        channel: "SciShow Kids",
+        category: "Frogs",
+        badge: "YT KIDS VERIFIED",
+        duration: "4:28",
+        accent: "emerald",
+        description: "Discover why rainforest poison dart frogs wear bright neon colors as a warning sign—and meet the harmless copycat frogs that mimic them."
+      }
+    ];
+
+    // State
+    let currentVideoIndex = 0;
+    let activeFilter = "All";
+    let isUnder13SafeMode = true; // Defaults to youtube-nocookie.com for under-13 supervised Google accounts
+
+    // DOM Elements
+    const playerStageWrapper = document.getElementById("playerStageWrapper");
+    const activeTitle = document.getElementById("activeTitle");
+    const activeDescription = document.getElementById("activeDescription");
+    const activeCategoryBadge = document.getElementById("activeCategoryBadge");
+    const activeChannelBadge = document.getElementById("activeChannelBadge");
+    const activeStatsBadge = document.getElementById("activeStatsBadge");
+    const activeIndexBadge = document.getElementById("activeIndexBadge");
+    const externalKidsLink = document.getElementById("externalKidsLink");
+    const externalWatchLink = document.getElementById("externalWatchLink");
+    const safeModeToggle = document.getElementById("safeModeToggle");
+    const safeModeDot = document.getElementById("safeModeDot");
+    const safeModeLabel = document.getElementById("safeModeLabel");
+    const playlistList = document.getElementById("playlistList");
+    const visibleCountBadge = document.getElementById("visibleCountBadge");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const filterButtons = document.querySelectorAll(".filter-pill");
+
+    /**
+     * Cleanly creates and mounts a fresh YouTube embed iframe inside the 16:9 stage.
+     * Uses youtube-nocookie.com in Under-13 Safe Mode so signed-in supervised Google
+     * accounts are never blocked by third-party YouTube account cookie restrictions.
+     */
+    function mountCleanEmbed(video, autoPlay) {
+      playerStageWrapper.innerHTML = "";
+
+      const iframe = document.createElement("iframe");
+      const embedHost = isUnder13SafeMode ? "https://www.youtube-nocookie.com" : "https://www.youtube.com";
+      const autoplayQuery = autoPlay ? "&autoplay=1" : "";
+      iframe.src = `${embedHost}/embed/${video.id}?rel=0&playsinline=1&modestbranding=1${autoplayQuery}`;
+      iframe.title = video.title;
+      iframe.className = "w-full h-full border-0";
+      iframe.setAttribute("frameborder", "0");
+      iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      iframe.setAttribute(
+        "allow",
+        "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      );
+      iframe.allowFullscreen = true;
+
+      playerStageWrapper.appendChild(iframe);
+    }
+
+    /**
+     * Selects a video by index, updates the theater player, metadata, and playlist UI.
+     */
+    function selectVideo(index, autoPlay = true) {
+      try {
+        if (index < 0 || index >= VIDEOS.length) return;
+        currentVideoIndex = index;
+        const video = VIDEOS[currentVideoIndex];
+
+        // Mount clean iframe for reliable YouTube / Under-13 No-Cookie embed playback
+        mountCleanEmbed(video, autoPlay);
+
+        // Update metadata card
+        activeTitle.textContent = video.title;
+        activeDescription.textContent = video.description;
+        activeCategoryBadge.textContent = video.category;
+        activeCategoryBadge.className = `px-3 py-1 rounded-full text-xs font-semibold tracking-wide border ${getAccentClasses(video.accent)}`;
+        activeChannelBadge.textContent = video.channel;
+        activeStatsBadge.textContent = `${video.badge} • ${video.duration}`;
+        activeIndexBadge.textContent = `STREAM 0${currentVideoIndex + 1} OF 0${VIDEOS.length} • ${video.badge}`;
+        externalKidsLink.href = `https://www.youtubekids.com/watch?v=${video.id}`;
+        externalWatchLink.href = `https://www.youtube.com/watch?v=${video.id}`;
+
+        // Update playlist active indicators
+        renderPlaylist();
+
+        // Smooth scroll to theater player on mobile/tablet when switching tracks
+        if (window.innerWidth < 1024 && autoPlay) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      } catch (err) {
+        console.error("Failed to switch video stream:", err);
+      }
+    }
+
+    /**
+     * Renders the playlist sidebar cards filtered by the active category pill.
+     */
+    function renderPlaylist() {
+      playlistList.innerHTML = "";
+
+      const filteredVideos = VIDEOS.map((video, originalIndex) => ({
+        ...video,
+        originalIndex
+      })).filter((video) => {
+        if (activeFilter === "All") return true;
+        return video.category === activeFilter;
+      });
+
+      visibleCountBadge.textContent = filteredVideos.length;
+
+      filteredVideos.forEach((video) => {
+        const isActive = video.originalIndex === currentVideoIndex;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.setAttribute("aria-pressed", isActive ? "true" : "false");
+
+        card.className = isActive
+          ? "group w-full text-left rounded-xl bg-[#0d0d0d] border border-emerald-500/70 shadow-[0_0_25px_-8px_rgba(16,185,129,0.38)] p-2.5 sm:p-3 flex items-center gap-3.5 transition-all duration-200 cursor-pointer"
+          : "group w-full text-left rounded-xl bg-[#0b0b0b] hover:bg-[#121212] border border-[#1c1c1c] hover:border-zinc-700 p-2.5 sm:p-3 flex items-center gap-3.5 transition-all duration-200 cursor-pointer";
+
+        const thumbUrl = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+        const fallbackUrl = `https://placehold.co/320x180/080808/10b981?text=Amphibian+Stream`;
+
+        card.innerHTML = `
+          <!-- Thumbnail Container -->
+          <div class="relative w-28 sm:w-32 aspect-video rounded-lg overflow-hidden bg-black border border-[#1c1c1c] shrink-0">
+            <img
+              src="${thumbUrl}"
+              alt="${video.title}"
+              loading="lazy"
+              onerror="this.onerror=null;this.src='${fallbackUrl}';"
+              class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${isActive ? 'opacity-95' : 'opacity-80 group-hover:opacity-100'}"
+            />
+            <!-- Duration Pill -->
+            <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/90 border border-white/10 text-[10px] font-mono font-semibold text-zinc-200">
+              ${video.duration}
+            </span>
+            <!-- Center Play / Animated Equalizer Indicator -->
+            <div class="absolute inset-0 flex items-center justify-center bg-black/30 ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity">
+              <div class="w-8 h-8 rounded-full ${isActive ? 'bg-emerald-500 text-black' : 'bg-black/85 text-white border border-white/20'} flex items-center justify-center shadow-lg">
+                ${
+                  isActive
+                    ? `<div class="flex items-end gap-0.5 h-3.5" aria-hidden="true">
+                         <span class="w-0.5 bg-black rounded-full eq-bar-1"></span>
+                         <span class="w-0.5 bg-black rounded-full eq-bar-2"></span>
+                         <span class="w-0.5 bg-black rounded-full eq-bar-3"></span>
+                       </div>`
+                    : `<svg class="w-3.5 h-3.5 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
+                         <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                       </svg>`
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Track Details -->
+          <div class="flex-1 min-w-0 flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${getAccentClasses(video.accent)} truncate">
+                ${video.category}
+              </span>
+              ${
+                isActive
+                  ? `<span class="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-400 shrink-0 flex items-center gap-1">
+                       <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                       NOW PLAYING
+                     </span>`
+                  : `<span class="text-[10px] font-mono text-zinc-500 shrink-0">${video.channel}</span>`
+              }
+            </div>
+            <h3 class="text-xs sm:text-sm font-semibold leading-snug line-clamp-2 ${isActive ? 'text-white' : 'text-zinc-200 group-hover:text-white'}">
+              ${video.title}
+            </h3>
+            <span class="text-[11px] font-mono text-zinc-500 truncate">
+              ${video.channel} &bull; ${video.badge}
+            </span>
+          </div>
+        `;
+
+        card.addEventListener("click", () => {
+          selectVideo(video.originalIndex, true);
+        });
+
+        playlistList.appendChild(card);
+      });
+    }
+
+    // Toggle between Under-13 Safe Mode (youtube-nocookie.com) and Standard YouTube embed
+    safeModeToggle.addEventListener("click", () => {
+      isUnder13SafeMode = !isUnder13SafeMode;
+
+      if (isUnder13SafeMode) {
+        safeModeToggle.className =
+          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-[10px] sm:text-[11px] font-mono font-semibold tracking-wider transition-all cursor-pointer";
+        safeModeDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse";
+        safeModeLabel.textContent = "Youtube Kids Mode (CLICK ME TO CHANGE)";
+      } else {
+        safeModeToggle.className =
+          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 text-[10px] sm:text-[11px] font-mono font-semibold tracking-wider transition-all cursor-pointer";
+        safeModeDot.className = "w-1.5 h-1.5 rounded-full bg-cyan-400";
+        safeModeLabel.textContent = "Youtube Mode (CLICK ME TO CHANGE)";
+      }
+
+      // Reload the current video stream cleanly with the selected embed mode
+      selectVideo(currentVideoIndex, false);
+    });
+
+    // Category filter pill events
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.getAttribute("data-filter") || "All";
+
+        filterButtons.forEach((pill) => {
+          const isSelected = pill === btn;
+          pill.className = isSelected
+            ? "filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 shrink-0"
+            : "filter-pill px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer bg-[#0d0d0d] text-zinc-400 border border-[#1c1c1c] hover:border-zinc-700 hover:text-zinc-200 shrink-0";
+        });
+
+        renderPlaylist();
+      });
+    });
+
+    // Prev / Next / Random buttons
+    prevBtn.addEventListener("click", () => {
+      const prevIndex = (currentVideoIndex - 1 + VIDEOS.length) % VIDEOS.length;
+      selectVideo(prevIndex, true);
+    });
+
+    nextBtn.addEventListener("click", () => {
+      const nextIndex = (currentVideoIndex + 1) % VIDEOS.length;
+      selectVideo(nextIndex, true);
+    });
+
+    shuffleBtn.addEventListener("click", () => {
+      if (VIDEOS.length <= 1) return;
+      let randomIndex = currentVideoIndex;
+      while (randomIndex === currentVideoIndex) {
+        randomIndex = Math.floor(Math.random() * VIDEOS.length);
+      }
+      selectVideo(randomIndex, true);
+    });
+
+    // Boot initial stream on DOMContentLoaded
+    window.addEventListener("DOMContentLoaded", () => {
+      selectVideo(0, false);
+    });
+  </script>
+</body>
+</html>
